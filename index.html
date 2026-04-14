@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣工作日倒數</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 20px 60px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+    }
+    .subtitle {
+      margin: 0 0 24px;
+      color: #475569;
+      font-size: 15px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      padding: 22px;
+      margin-bottom: 20px;
+      border: 1px solid #e2e8f0;
+    }
+    .card h2 {
+      margin: 0 0 18px;
+      font-size: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    label {
+      font-size: 14px;
+      color: #334155;
+      font-weight: 600;
+    }
+    input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 15px;
+      outline: none;
+      background: #fff;
+    }
+    input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .button-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    .primary {
+      background: #2563eb;
+      color: white;
+    }
+    .secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .stat-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 18px;
+      background: #fff;
+    }
+    .stat-label {
+      color: #64748b;
+      font-size: 14px;
+    }
+    .stat-value {
+      font-size: 34px;
+      font-weight: 800;
+      margin-top: 8px;
+      line-height: 1.1;
+    }
+    .stat-note {
+      color: #475569;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+    .info-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 18px;
+      margin-top: 16px;
+      background: #fff;
+    }
+    .badge-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .badge {
+      background: #eef2ff;
+      color: #3730a3;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      border: 1px solid #c7d2fe;
+    }
+    .notice {
+      margin-top: 16px;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .notice.warn {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+    .notice.info {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #93c5fd;
+    }
+    .muted {
+      color: #64748b;
+      font-size: 14px;
+    }
+    @media (max-width: 768px) {
+      .grid, .stats {
+        grid-template-columns: 1fr;
+      }
+      h1 { font-size: 28px; }
+      .stat-value { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>台灣工作日倒數</h1>
+    <p class="subtitle">自動排除星期六、星期日，以及台灣國定假日。</p>
+
+    <section class="card">
+      <h2>倒數設定</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="title">事件名稱</label>
+          <input id="title" type="text" placeholder="例如：論文截止日" />
+        </div>
+        <div class="field">
+          <label for="targetDate">目標日期</label>
+          <input id="targetDate" type="date" />
+        </div>
+      </div>
+      <div class="button-row" style="margin-top:16px;">
+        <button class="primary" id="monthEndBtn">快速設成月底</button>
+        <button class="secondary" id="resetBtn">重設</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>計算結果</h2>
+      <div id="resultArea"></div>
+    </section>
+  </div>
+
+  <script>
+    const TAIWAN_HOLIDAYS = {
+      2025: {
+        "2025-01-01": "元旦",
+        "2025-01-27": "春節彈性放假",
+        "2025-01-28": "除夕",
+        "2025-01-29": "春節",
+        "2025-01-30": "春節",
+        "2025-01-31": "春節",
+        "2025-02-28": "和平紀念日",
+        "2025-04-04": "兒童節",
+        "2025-04-05": "清明節",
+        "2025-05-01": "勞動節",
+        "2025-05-30": "端午節",
+        "2025-09-28": "孔子誕辰紀念日",
+        "2025-09-29": "教師節補假",
+        "2025-10-10": "國慶日",
+        "2025-10-24": "臺灣光復暨金門古寧頭大捷紀念日補假",
+        "2025-10-25": "臺灣光復暨金門古寧頭大捷紀念日",
+        "2025-12-25": "行憲紀念日"
+      },
+      2026: {
+        "2026-01-01": "元旦",
+        "2026-02-16": "春節",
+        "2026-02-17": "春節",
+        "2026-02-18": "春節",
+        "2026-02-19": "春節",
+        "2026-02-20": "春節",
+        "2026-02-27": "和平紀念日補假",
+        "2026-02-28": "和平紀念日",
+        "2026-04-03": "兒童節補假",
+        "2026-04-04": "兒童節",
+        "2026-04-05": "清明節",
+        "2026-04-06": "清明節補假",
+        "2026-05-01": "勞動節",
+        "2026-06-19": "端午節",
+        "2026-09-25": "中秋節",
+        "2026-09-28": "孔子誕辰紀念日",
+        "2026-10-09": "國慶日補假",
+        "2026-10-10": "國慶日",
+        "2026-10-26": "臺灣光復暨金門古寧頭大捷紀念日補假",
+        "2026-12-25": "行憲紀念日"
+      }
+    };
+
+    const titleInput = document.getElementById("title");
+    const targetDateInput = document.getElementById("targetDate");
+    const resultArea = document.getElementById("resultArea");
+    const monthEndBtn = document.getElementById("monthEndBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function pad(num) {
+      return String(num).padStart(2, "0");
+    }
+
+    function toKey(date) {
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    function startOfDay(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function parseDate(str) {
+      return new Date(str + "T00:00:00");
+    }
+
+    function isWeekend(date) {
+      const day = date.getDay();
+      return day === 0 || day === 6;
+    }
+
+    function getHolidayName(date) {
+      const yearMap = TAIWAN_HOLIDAYS[date.getFullYear()];
+      return yearMap ? yearMap[toKey(date)] || null : null;
+    }
+
+    function isNonWorkday(date) {
+      return isWeekend(date) || !!getHolidayName(date);
+    }
+
+    function countRemainingWorkdays(today, target) {
+      const start = startOfDay(today);
+      const end = startOfDay(target);
+      if (end < start) return 0;
+
+      let count = 0;
+      const current = new Date(start);
+      while (current <= end) {
+        if (!isNonWorkday(current)) count += 1;
+        current.setDate(current.getDate() + 1);
+      }
+      return count;
+    }
+
+    function getSkippedDays(today, target) {
+      const start = startOfDay(today);
+      const end = startOfDay(target);
+      const weekends = [];
+      const holidays = [];
+
+      if (end < start) return { weekends, holidays };
+
+      const current = new Date(start);
+      while (current <= end) {
+        if (isWeekend(current)) {
+          weekends.push(toKey(current));
+        } else {
+          const holidayName = getHolidayName(current);
+          if (holidayName) holidays.push({ date: toKey(current), name: holidayName });
+        }
+        current.setDate(current.getDate() + 1);
+      }
+
+      return { weekends, holidays };
+    }
+
+    function countCalendarDays(today, target) {
+      const start = startOfDay(today);
+      const end = startOfDay(target);
+      if (end < start) return 0;
+      return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
+    function render() {
+      const today = startOfDay(new Date());
+      const title = titleInput.value.trim() || "事件";
+      const targetDate = targetDateInput.value;
+
+      if (!targetDate) {
+        resultArea.innerHTML = '<p class="muted">請先輸入有效日期。</p>';
+        return;
+      }
+
+      const target = parseDate(targetDate);
+      if (Number.isNaN(target.getTime())) {
+        resultArea.innerHTML = '<p class="muted">日期格式有誤。</p>';
+        return;
+      }
+
+      if (target < today) {
+        resultArea.innerHTML = `
+          <div class="notice warn">目標日期已經過了，請改選今天之後的日期。</div>
+        `;
+        return;
+      }
+
+      const remainingWorkdays = countRemainingWorkdays(today, target);
+      const calendarDays = countCalendarDays(today, target);
+      const skipped = getSkippedDays(today, target);
+      const excludedTotal = skipped.weekends.length + skipped.holidays.length;
+      const supported = Object.keys(TAIWAN_HOLIDAYS).map(Number).includes(target.getFullYear());
+      const isToday = target.getTime() === today.getTime();
+
+      const holidayBadges = skipped.holidays.length
+        ? `<div class="badge-wrap">${skipped.holidays.map(item => `<span class="badge">${item.date}｜${item.name}</span>`).join("")}</div>`
+        : '<p class="muted">這段期間沒有遇到平日國定假日。</p>';
+
+      resultArea.innerHTML = `
+        <div class="stats">
+          <div class="stat-box">
+            <div class="stat-label">${title}</div>
+            <div class="stat-value">${remainingWorkdays}</div>
+            <div class="stat-note">剩餘工作日</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">日曆天倒數</div>
+            <div class="stat-value">${calendarDays}</div>
+            <div class="stat-note">不扣除六日與假日</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">排除總數</div>
+            <div class="stat-value">${excludedTotal}</div>
+            <div class="stat-note">六日 + 國定假日</div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <div style="font-weight:700; margin-bottom:10px;">排除明細</div>
+          <div class="muted">週末：${skipped.weekends.length} 天</div>
+          <div class="muted" style="margin-top:6px;">國定假日：${skipped.holidays.length} 天</div>
+          ${holidayBadges}
+        </div>
+
+        ${!supported ? '<div class="notice warn">目前內建台灣國定假日資料年份為 2025、2026。若你選的是其他年份，系統仍會排除六日，但不會自動扣除該年度國定假日。</div>' : ''}
+        ${isToday ? '<div class="notice info">今天就是目標日。</div>' : ''}
+      `;
+    }
+
+    function setTodayDefaults() {
+      const today = startOfDay(new Date());
+      titleInput.value = "報告截止日";
+      targetDateInput.value = toKey(today);
+      render();
+    }
+
+    monthEndBtn.addEventListener("click", () => {
+      const today = startOfDay(new Date());
+      const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      targetDateInput.value = toKey(monthEnd);
+      render();
+    });
+
+    resetBtn.addEventListener("click", setTodayDefaults);
+    titleInput.addEventListener("input", render);
+    targetDateInput.addEventListener("input", render);
+
+    setTodayDefaults();
+  </script>
+</body>
+</html>
